@@ -4,47 +4,261 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>Simple CRM</title>
+	<script>
+		(function () {
+			const saved = localStorage.getItem('crmTheme');
+			const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			document.documentElement.setAttribute('data-theme', theme);
+		})();
+	</script>
 	<style>
-		body{font-family:system-ui,Arial,sans-serif;margin:20px;background:#f8f9fb;color:#202124}
-		*{box-sizing:border-box}
-		input,button,select{padding:8px 10px;margin:4px 0;border:1px solid #ccc;border-radius:6px;font-size:0.95rem}
-		button{cursor:pointer;background:#2563eb;color:#fff;border:none}
-		button:hover{background:#1d4ed8}
-		.hidden{display:none}
-		#loadingIndicator.hidden{display:none}
-		#loadingIndicator{display:flex;align-items:center;gap:8px;color:#2563eb;margin-top:12px}
-		.container{max-width:960px;margin:0 auto}
-		.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
-		.topbar button{margin:0}
-		.section{background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 6px 18px rgba(15,23,42,.04)}
-		.section h3{margin-top:0}
-		.form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-		.form-row label{display:flex;flex-direction:column;font-size:.92rem;color:#444;min-width:140px}
-		.form-row input,.form-row select{width:220px;background:#fff}
-		table{border-collapse:collapse;width:100%;margin-top:10px}
-		td,th{border:1px solid #e2e8f0;padding:10px;text-align:left}
-		th{background:#f1f5f9;color:#334155}
-		td{background:#fff}
-		.actions button{margin-right:8px}
-		.status-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.85rem;color:#fff}
-		.status-pending{background:#f59e0b}
-		.status-shipped{background:#0ea5e9}
-		.status-cancelled{background:#ef4444}
+		:root {
+			--bg: #f8f9fb;
+			--text: #202124;
+			--text-muted: #444;
+			--border: #ccc;
+			--border-subtle: #dde3ea;
+			--surface: #fff;
+			--surface-muted: #f1f5f9;
+			--input-bg: #fff;
+			--shadow: rgba(15, 23, 42, .04);
+			--shadow-lg: rgba(15, 23, 42, .12);
+			--primary: #2563eb;
+			--primary-hover: #1d4ed8;
+			--success: #10b981;
+			--success-hover: #059669;
+			--danger: #ef4444;
+			--danger-hover: #dc2626;
+			--table-border: #e2e8f0;
+			--th-text: #334155;
+			--spinner-track: #e5e7eb;
+			--menu-text: #111;
+			--success-text: rgb(42, 153, 60);
+		}
+
+		[data-theme="dark"] {
+			--bg: #0f1419;
+			--text: #e8eaed;
+			--text-muted: #9aa0a6;
+			--border: #3c4043;
+			--border-subtle: #2d333b;
+			--surface: #1a1f26;
+			--surface-muted: #252b33;
+			--input-bg: #252b33;
+			--shadow: rgba(0, 0, 0, .25);
+			--shadow-lg: rgba(0, 0, 0, .45);
+			--primary: #3b82f6;
+			--primary-hover: #60a5fa;
+			--success: #10b981;
+			--success-hover: #34d399;
+			--danger: #ef4444;
+			--danger-hover: #f87171;
+			--table-border: #2d333b;
+			--th-text: #c9d1d9;
+			--spinner-track: #3c4043;
+			--menu-text: #e8eaed;
+			--success-text: #6ee7b7;
+		}
+
+		body {
+			font-family: system-ui, Arial, sans-serif;
+			margin: 20px;
+			background: var(--bg);
+			color: var(--text);
+			transition: background .2s, color .2s;
+		}
+
+		* { box-sizing: border-box; }
+
+		input, button, select, textarea {
+			padding: 8px 10px;
+			margin: 4px 0;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			font-size: 0.95rem;
+			background: var(--input-bg);
+			color: var(--text);
+		}
+
+		button {
+			cursor: pointer;
+			background: var(--primary);
+			color: #fff;
+			border: none;
+		}
+
+		button:hover { background: var(--primary-hover); }
+
+		button.btn-success { background: var(--success); }
+		button.btn-success:hover { background: var(--success-hover); }
+
+		button.btn-danger { background: var(--danger); }
+		button.btn-danger:hover { background: var(--danger-hover); }
+
+		button.btn-outline {
+			background: var(--surface);
+			color: var(--primary);
+			border: 1px solid var(--primary);
+		}
+
+		button.btn-outline:hover { background: var(--surface-muted); }
+
+		button.btn-ghost {
+			background: none;
+			color: var(--menu-text);
+			border: none;
+		}
+
+		button.btn-ghost:hover { background: var(--surface-muted); }
+
+		.hidden { display: none; }
+
+		#loadingIndicator.hidden { display: none; }
+
+		#loadingIndicator {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			color: var(--primary);
+			margin-top: 12px;
+		}
+
+		.spinner {
+			width: 20px;
+			height: 20px;
+			border: 3px solid var(--spinner-track);
+			border-top-color: var(--primary);
+			border-radius: 50%;
+			animation: spin .8s linear infinite;
+		}
+
+		.page-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-bottom: 8px;
+		}
+
+		.theme-toggle {
+			background: var(--surface);
+			color: var(--text);
+			border: 1px solid var(--border-subtle);
+			padding: 6px 12px;
+			font-size: .9rem;
+		}
+
+		.theme-toggle:hover { background: var(--surface-muted); }
+
+		.container { max-width: 960px; margin: 0 auto; }
+
+		.topbar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
+			margin-bottom: 18px;
+		}
+
+		.topbar button { margin: 0; }
+
+		.section {
+			background: var(--surface);
+			border: 1px solid var(--border-subtle);
+			border-radius: 12px;
+			padding: 18px;
+			margin-top: 16px;
+			box-shadow: 0 6px 18px var(--shadow);
+			transition: background .2s, border-color .2s;
+		}
+
+		.section h3, .section h4 { margin-top: 0; }
+
+		.form-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			align-items: flex-start;
+		}
+
+		.form-row label {
+			display: flex;
+			flex-direction: column;
+			font-size: .92rem;
+			color: var(--text-muted);
+			min-width: 140px;
+		}
+
+		.form-row input, .form-row select { width: 220px; }
+
+		.form-row textarea { width: 100%; min-height: 80px; resize: vertical; }
+
+		#invoicePage .form-row textarea { min-height: 120px; }
+
+		table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+
+		td, th {
+			border: 1px solid var(--table-border);
+			padding: 10px;
+			text-align: left;
+		}
+
+		th {
+			background: var(--surface-muted);
+			color: var(--th-text);
+		}
+
+		td { background: var(--surface); }
+
+		.actions button { margin-right: 8px; }
+
+		#loginMsg { color: var(--success-text); }
+
+		.account-menu {
+			position: absolute;
+			top: 48px;
+			left: 0;
+			background: var(--surface);
+			border: 1px solid var(--border-subtle);
+			border-radius: 10px;
+			padding: 10px;
+			box-shadow: 0 6px 18px var(--shadow-lg);
+			z-index: 10;
+			min-width: 180px;
+		}
+
+		.status-pill {
+			display: inline-block;
+			padding: 4px 10px;
+			border-radius: 999px;
+			font-size: .85rem;
+			color: #fff;
+		}
+
+		.status-pending { background: #f59e0b; }
+		.status-shipped { background: #0ea5e9; }
+		.status-cancelled { background: #ef4444; }
+
 		@keyframes spin {
 			to { transform: rotate(360deg); }
 		}
 	</style>
 </head>
 <body>
-	<h2>Simple CRM</h2>
+	<div class="page-header">
+		<h2 style="margin:0;">Simple CRM</h2>
+		<button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">Dark mode</button>
+	</div>
 
 	<div id="login">
 		<label>Username <input id="user" value=""></label>
 		<label>Password <input id="pass" type="password"></label>
 		<button id="loginBtn">Login</button>
-		<div id="loginMsg" style="color:rgb(42, 153, 60)"></div>
+		<div id="loginMsg"></div>
 		<div id="loadingIndicator" class="hidden">
-			<div style="width:20px;height:20px;border:3px solid #e5e7eb;border-top-color:#2563eb;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+			<div class="spinner"></div>
 			<span>Loading...</span>
 		</div>
 	</div>
@@ -53,14 +267,14 @@
 		<div class="topbar" style="position:relative;">
 			<div style="display:flex;align-items:center;gap:8px;">
 				<span>Logged in as <strong><span id="who"></span></strong></span>
-				<button id="accountMenuBtn" style="background:#fff;color:#2563eb;border:1px solid #2563eb;padding:6px 10px;">⋮</button>
+				<button id="accountMenuBtn" class="btn-outline" type="button" style="padding:6px 10px;">⋮</button>
 			</div>
 			<div style="margin-left:auto;display:flex;gap:10px;align-items:center;">
-				<button id="ordersBtn">Orders</button>
+				<button id="ordersBtn" type="button">Orders</button>
 			</div>
-			<div id="accountMenu" class="hidden" style="position:absolute;top:48px;left:0;background:#fff;border:1px solid #ccd6e3;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(15,23,42,.12);z-index:10;min-width:180px;">
-				<button id="accountInfoBtn" style="width:100%;text-align:left;background:none;color:#111;border:none;padding:8px 6px;">Account info</button>
-				<button id="signOutBtn" style="width:100%;text-align:left;background:none;color:#111;border:none;padding:8px 6px;">Sign out</button>
+			<div id="accountMenu" class="account-menu hidden">
+				<button id="accountInfoBtn" class="btn-ghost" type="button" style="width:100%;text-align:left;padding:8px 6px;">Account info</button>
+				<button id="signOutBtn" class="btn-ghost" type="button" style="width:100%;text-align:left;padding:8px 6px;">Sign out</button>
 			</div>
 		</div>
 
@@ -85,7 +299,7 @@
 		<div id="orders" class="section hidden">
 			<h3>Orders</h3>
 			<div class="topbar" style="padding:0;gap:10px;justify-content:flex-start;">
-				<button id="newOrderBtn" style="background:#10b981">New Order</button>
+				<button id="newOrderBtn" class="btn-success" type="button">New Order</button>
 			</div>
 
 			<div id="newOrderSection" class="section hidden">
@@ -102,7 +316,7 @@
 					</label>
 					<label>Total <input id="orderTotal" placeholder="420.00"></label>
 					<label>Description <input id="orderDescription" placeholder="Order description"></label>
-					<label>Invoice notes <textarea id="orderNotes" placeholder="Write invoice notes here" style="min-height:80px;width:100%;"></textarea></label>
+					<label>Invoice notes <textarea id="orderNotes" placeholder="Write invoice notes here"></textarea></label>
 					<button id="addOrder">Save Order</button>
 				</div>
 			</div>
@@ -118,21 +332,47 @@
 		<div id="invoicePage" class="section hidden">
 			<div class="topbar" style="padding:0;justify-content:space-between;">
 				<strong>Invoice</strong>
-				<button id="closeInvoice" style="background:#ef4444">Back</button>
+				<button id="closeInvoice" class="btn-danger" type="button">Back</button>
 			</div>
 			<div class="form-row" style="flex-direction:column;gap:12px;">
 				<div><strong>Customer:</strong> <span id="invoiceCustomer"></span></div>
 				<div><strong>Date:</strong> <span id="invoiceDate"></span></div>
 				<div><strong>Status:</strong> <span id="invoiceStatus"></span></div>
 				<div><strong>Total:</strong> <span id="invoiceTotal"></span></div>
-				<label>Invoice notes <textarea id="invoiceNotes" placeholder="Write notes for this invoice" style="min-height:120px;width:100%;"></textarea></label>
-				<button id="saveInvoiceNotes" style="background:#2563eb">Save Notes</button>
-				<button id="downloadInvoice" style="background:#10b981">Download Invoice</button>
+				<label>Invoice notes <textarea id="invoiceNotes" placeholder="Write notes for this invoice"></textarea></label>
+				<button id="saveInvoiceNotes" type="button">Save Notes</button>
+				<button id="downloadInvoice" class="btn-success" type="button">Download Invoice</button>
 			</div>
 		</div>
 	</div>
 
 	<script>
+		const THEME_KEY = 'crmTheme';
+
+		function getTheme() {
+			return document.documentElement.getAttribute('data-theme') || 'light';
+		}
+
+		function updateThemeToggleLabel() {
+			const btn = document.getElementById('themeToggle');
+			const isDark = getTheme() === 'dark';
+			btn.textContent = isDark ? 'Light mode' : 'Dark mode';
+			btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+		}
+
+		function applyTheme(theme) {
+			document.documentElement.setAttribute('data-theme', theme);
+			localStorage.setItem(THEME_KEY, theme);
+			updateThemeToggleLabel();
+		}
+
+		function toggleTheme() {
+			applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+		}
+
+		document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+		updateThemeToggleLabel();
+
 		const VALID_USERS = { ilkin:'20', adin:'E2' };
 		const SERVER_PORT = 10101;
 		const SERVER_URL = (location.protocol === 'http:' || location.protocol === 'https:')
@@ -319,6 +559,10 @@
 
 		function signOut() {
 			currentUser = null;
+			activeInvoiceOrder = null;
+			accountMenu.classList.add('hidden');
+			document.getElementById('pass').value = '';
+			document.getElementById('loginMsg').textContent = '';
 			appDiv.classList.add('hidden');
 			loginDiv.classList.remove('hidden');
 		}
@@ -335,7 +579,6 @@ Role: ${currentUser === 'adin' ? 'Admin' : 'User'}`);
 		});
 
 		document.getElementById('signOutBtn').addEventListener('click', ()=>{
-			accountMenu.classList.add('hidden');
 			signOut();
 		});
 
